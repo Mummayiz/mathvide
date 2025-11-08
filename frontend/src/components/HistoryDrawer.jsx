@@ -6,6 +6,7 @@ import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Trash2, Clock } from 'lucide-react';
 import { toast } from 'sonner';
+import axios from 'axios';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,9 +18,13 @@ import {
   AlertDialogTitle,
 } from './ui/alert-dialog';
 
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
 export const HistoryDrawer = ({ open, onOpenChange }) => {
   const [history, setHistory] = useState([]);
   const [deleteId, setDeleteId] = useState(null);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -28,24 +33,52 @@ export const HistoryDrawer = ({ open, onOpenChange }) => {
     }
   }, [open]);
 
-  const loadHistory = () => {
-    const stored = JSON.parse(localStorage.getItem('mathHistory') || '[]');
-    setHistory(stored);
+  const loadHistory = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`${API}/history`);
+      
+      // Transform backend data to match frontend structure
+      const transformedHistory = response.data.map(item => ({
+        id: item.id,
+        problem: item.problem_text,
+        confidence: item.confidence,
+        timestamp: item.created_at,
+        previewAnswer: item.preview_answer
+      }));
+      
+      setHistory(transformedHistory);
+    } catch (error) {
+      console.error('Error loading history:', error);
+      toast.error('Failed to load history');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleDelete = (id) => {
-    const updated = history.filter(h => h.id !== id);
-    localStorage.setItem('mathHistory', JSON.stringify(updated));
-    setHistory(updated);
-    setDeleteId(null);
-    toast.success('Problem deleted from history');
+  const handleDelete = async (id) => {
+    try {
+      await axios.delete(`${API}/history/${id}`);
+      setHistory(history.filter(h => h.id !== id));
+      setDeleteId(null);
+      toast.success('Problem deleted from history');
+    } catch (error) {
+      console.error('Error deleting problem:', error);
+      toast.error('Failed to delete problem');
+    }
   };
 
-  const handleClearAll = () => {
-    localStorage.setItem('mathHistory', '[]');
-    setHistory([]);
-    setDeleteId(null);
-    toast.success('History cleared');
+  const handleClearAll = async () => {
+    try {
+      // Delete all items
+      await Promise.all(history.map(item => axios.delete(`${API}/history/${item.id}`)));
+      setHistory([]);
+      setDeleteId(null);
+      toast.success('History cleared');
+    } catch (error) {
+      console.error('Error clearing history:', error);
+      toast.error('Failed to clear history');
+    }
   };
 
   const formatDate = (timestamp) => {
