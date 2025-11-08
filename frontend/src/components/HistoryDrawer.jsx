@@ -104,7 +104,11 @@ export const HistoryDrawer = ({ open, onOpenChange }) => {
             <SheetTitle className="text-2xl">Solution History</SheetTitle>
           </SheetHeader>
           
-          {history.length === 0 ? (
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            </div>
+          ) : history.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <Clock className="w-16 h-16 text-muted-foreground mb-4" />
               <p className="text-muted-foreground">No solved problems yet</p>
