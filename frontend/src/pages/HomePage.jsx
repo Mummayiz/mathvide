@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Upload, History, Image as ImageIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
@@ -6,56 +6,59 @@ import { Card } from '../components/ui/card';
 import HistoryDrawer from '../components/HistoryDrawer';
 import ImageUploader from '../components/ImageUploader';
 import { toast } from 'sonner';
-import { solveMathProblem } from '../utils/mathSolver';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 export const HomePage = () => {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [solving, setSolving] = useState(false);
+  const [historyCount, setHistoryCount] = useState(0);
   const navigate = useNavigate();
+
+  // Fetch history count on mount
+  useEffect(() => {
+    fetchHistoryCount();
+  }, []);
+
+  const fetchHistoryCount = async () => {
+    try {
+      const response = await axios.get(`${API}/history`);
+      setHistoryCount(response.data.length);
+    } catch (error) {
+      console.error('Error fetching history count:', error);
+    }
+  };
 
   const handleImageUpload = async (imageFile) => {
     setSolving(true);
     try {
-      // Simulate OCR and solving
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      // Create form data
+      const formData = new FormData();
+      formData.append('file', imageFile);
       
-      // For prototype: use predefined problems or mock extraction
-      const mockProblems = [
-        { text: '3x + 7 = 19', confidence: 0.95 },
-        { text: '9 - 3 ÷ 1/3 + 1', confidence: 0.95 },
-        { text: '2x² - 8x + 6 = 0', confidence: 0.92 },
-        { text: '∫(2x + 3)dx', confidence: 0.88 }
-      ];
-      
-      const randomProblem = mockProblems[Math.floor(Math.random() * mockProblems.length)];
-      
-      // Solve the problem
-      const solution = solveMathProblem(randomProblem.text);
-      
-      // Save to history
-      const history = JSON.parse(localStorage.getItem('mathHistory') || '[]');
-      const newEntry = {
-        id: Date.now().toString(),
-        problem: randomProblem.text,
-        confidence: randomProblem.confidence,
-        solution,
-        timestamp: new Date().toISOString(),
-        imageUrl: URL.createObjectURL(imageFile)
-      };
-      history.unshift(newEntry);
-      localStorage.setItem('mathHistory', JSON.stringify(history.slice(0, 20)));
+      // Send to backend
+      const response = await axios.post(`${API}/solve`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
       
       toast.success('Problem extracted and solved!');
-      navigate(`/solution/${newEntry.id}`);
+      
+      // Update history count
+      setHistoryCount(prev => prev + 1);
+      
+      // Navigate to solution page
+      navigate(`/solution/${response.data.id}`);
     } catch (error) {
-      toast.error('Failed to process image');
-      console.error(error);
+      toast.error('Failed to process image. Please try again.');
+      console.error('Error:', error);
     } finally {
       setSolving(false);
     }
   };
-
-  const historyCount = JSON.parse(localStorage.getItem('mathHistory') || '[]').length;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-accent/30 to-background">
