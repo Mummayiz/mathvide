@@ -239,18 +239,25 @@ frontend:
         - comment: "Existing ImageUploader component working correctly with drag/drop and file selection. No changes needed"
 
 metadata:
-  created_by: "testing_agent"
-  version: "1.0"
-  test_sequence: 1
+  created_by: "main_agent"
+  version: "2.0"
+  test_sequence: 0
+  run_ui: false
 
 test_plan:
-  current_focus: []
+  current_focus:
+    - "Google Gemini Integration"
+    - "Image Upload Endpoint"
+    - "Math Problem Solving with AI"
+    - "MongoDB Storage"
+    - "History API Endpoints"
+    - "Homepage with Backend Integration"
+    - "Solution Page with Backend Integration"
+    - "History Drawer with Backend Integration"
   stuck_tasks: []
-  test_all: false
-  test_priority: "completed"
+  test_all: true
+  test_priority: "high_first"
 
 agent_communication:
-    - agent: "testing"
-    - message: "Starting comprehensive testing of AI Math Problem Solver application. Will test homepage, image upload, history functionality, solution display, and responsive design."
-    - agent: "testing"
-    - message: "TESTING COMPLETED: All major functionality tested successfully. Homepage loads with correct header, history button, image upload area, feature cards, and math topics. Solution page displays extracted problems, step-by-step solutions, and all required sections. History drawer works correctly. Responsive design verified across multiple viewports. Minor issue: localStorage persistence between test sessions, but functionality works correctly within single sessions."
+    - agent: "main"
+    - message: "Implemented complete backend with Google Gemini 2.5-pro integration for AI-powered math solving. Created all API endpoints: POST /api/solve (image upload & solving), GET /api/history (retrieve all problems), GET /api/solution/:id (get specific solution), DELETE /api/history/:id (delete history). Updated frontend to use backend APIs instead of localStorage. All data now stored in MongoDB. Mock image extraction implemented as requested. Ready for backend testing."
