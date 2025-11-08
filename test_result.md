@@ -267,16 +267,11 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Google Gemini Integration"
-    - "Image Upload Endpoint"
-    - "Math Problem Solving with AI"
-    - "MongoDB Storage"
-    - "History API Endpoints"
     - "Homepage with Backend Integration"
     - "Solution Page with Backend Integration"
     - "History Drawer with Backend Integration"
   stuck_tasks: []
-  test_all: true
+  test_all: false
   test_priority: "high_first"
 
 agent_communication:
