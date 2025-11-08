@@ -8,24 +8,62 @@ import { Progress } from '../components/ui/progress';
 import StepCard from '../components/StepCard';
 import { generatePDF } from '../utils/pdfGenerator';
 import { toast } from 'sonner';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 export const SolutionPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [solution, setSolution] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [currentStep, setCurrentStep] = useState(0);
   const [viewMode, setViewMode] = useState('all'); // 'all' or 'single'
 
   useEffect(() => {
-    const history = JSON.parse(localStorage.getItem('mathHistory') || '[]');
-    const entry = history.find(h => h.id === id);
-    if (entry) {
-      setSolution(entry);
-    } else {
+    fetchSolution();
+  }, [id]);
+
+  const fetchSolution = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`${API}/solution/${id}`);
+      
+      // Transform backend data to match frontend structure
+      const transformedData = {
+        id: response.data.id,
+        problem: response.data.problem_text,
+        confidence: response.data.confidence,
+        solution: {
+          steps: response.data.solution.steps,
+          finalAnswer: response.data.solution.final_answer,
+          verification: response.data.solution.verification
+        },
+        timestamp: response.data.created_at,
+        imageUrl: response.data.image_url
+      };
+      
+      setSolution(transformedData);
+    } catch (error) {
+      console.error('Error fetching solution:', error);
       toast.error('Solution not found');
       navigate('/');
+    } finally {
+      setLoading(false);
     }
-  }, [id, navigate]);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-background via-accent/30 to-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading solution...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!solution) return null;
 
